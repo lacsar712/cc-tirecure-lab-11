@@ -58,6 +58,36 @@ window.TC = {
       `<div class="chip ${c.ok ? "ok" : "warn"}">${c.title}: ${c.ok ? "可继续" : "阻断"}</div> <span class="muted">${c.detail}</span><br/>`
     ).join("");
   },
+  renderGate(el, dep) {
+    if (!el || !dep) return;
+    if (!dep.cross_step) { el.innerHTML = '<span class="chip warn">跨步禁闸 · 未取引用键</span>'; return; }
+    const opened = dep.cross_step.opened;
+    const head = opened
+      ? '<span class="chip ok">跨步已开</span>'
+      : '<span class="chip warn">跨步未开</span>';
+    const rows = [];
+    if (dep.curves) rows.push(`曲线：已过批 ${dep.curves.passed_count} 条`);
+    if (dep.rheos) rows.push(`正式硫变 ${dep.rheos.official_count} · 影子 ${dep.rheos.shadow_count} · 入模边 ${dep.rheos.edges}`);
+    if (dep.cool) rows.push(`出模冷却：${dep.cool.ok ? "可冷" : "禁冷"}`);
+    el.innerHTML = head + ' <span class="muted">' + (dep.cross_step.reason || "") + "</span>" +
+      (rows.length ? "<br/><span class='muted'>" + rows.join(" · ") + "</span>" : "");
+    const badge = document.getElementById("gate-badge");
+    if (badge) {
+      badge.className = "chip " + (opened ? "ok" : "warn");
+      badge.textContent = opened ? "读点徽亮 · 跨步已开" : "读点徽不亮 · 跨步未开";
+    }
+    const form = document.getElementById("action-form");
+    if (form && form.dataset.gateBound === "1") {
+      form.querySelectorAll("button[type=submit]").forEach((btn) => {
+        btn.disabled = !opened;
+        btn.title = opened ? "" : (dep.cross_step.reason || "跨步未开");
+      });
+    }
+  },
+  async loadGate(ref) {
+    if (!ref) return null;
+    return this.get("/api/gate/dependency?ref=" + encodeURIComponent(ref));
+  },
   async get(url) {
     const r = await fetch(url, { credentials: "same-origin", headers: this.headers() });
     if (r.status === 401) { this.setToken(""); location.href = "/login"; throw new Error("未登录"); }

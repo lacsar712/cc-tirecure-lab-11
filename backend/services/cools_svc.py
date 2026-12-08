@@ -39,7 +39,11 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['cool_no', 'batch_no', 'exit_c', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
+    from services import cure_gate
     with connect() as conn:
+        gate = cure_gate.cool_gate(conn, str(data["batch_no"]))
+        if not gate["opened"]:
+            cure_gate.deny(conn, str(data["batch_no"]), "cools", gate, actor)
         cur = conn.execute(
             "INSERT INTO demold_cool (" + ", ".join(cols) + ") VALUES (" + ph + ")",
             values,

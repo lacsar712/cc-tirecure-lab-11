@@ -39,13 +39,17 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['curve_no', 'batch_no', 'peak_c', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
+    from services import cure_gate
     with connect() as conn:
+        gate = cure_gate.curve_gate(conn, str(data["batch_no"]))
+        if not gate["opened"]:
+            cure_gate.deny(conn, str(data["batch_no"]), "curves", gate, actor)
         cur = conn.execute(
             "INSERT INTO press_curve (" + ", ".join(cols) + ") VALUES (" + ph + ")",
             values,
         )
-        conn.commit()
         item_id = int(cur.lastrowid)
+        conn.commit()
     audit("press_curve", item_id, "create", "温压曲线写入", actor)
     item = get_item(item_id)
     if not item:

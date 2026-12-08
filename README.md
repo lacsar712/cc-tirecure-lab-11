@@ -9,6 +9,8 @@
 - 登录：`dispatcher` / `tirecure`；`observer` / `tirecure`
 - 禁同骨：F0累计/装罐/铅封/窑火硬度/试块破型/游丝等时/层压抽真空/鞣制灰碱
 - 15 切口：`题库/tirecure_15切口规划_20261206.md`
+- 跨步禁闸：草稿胎禁跳过硫化批/温压曲线直记 Tc90；硫变与入模边同事务双写，出模只读已过批曲线+正式硫变集合
+- 复验：`pytest tests/`；争用 `python scripts/race_tc11_skip_rheo.py`
 
 ```powershell
 cd claude-workspace/scripts

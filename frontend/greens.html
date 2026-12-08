@@ -21,7 +21,7 @@
       <div id="data-table"></div>
     </section>
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>本工序写入 <span id="gate-badge" class="chip warn">读点徽不亮 · 跨步未开</span></h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>mold_lot<input name="mold_lot" type="text" required /></label>
         <label>sku<input name="sku" type="text" required /></label>
@@ -43,6 +43,11 @@
       </div>
       <pre id="cross-out" class="mono"></pre>
       <div id="readiness-box" class="muted" style="margin-top:10px"></div>
+      <h3>跨步禁闸</h3>
+      <div id="gate-box" class="muted">取引用键后显示</div>
+      <h3>入模详情 · 拒因</h3>
+      <div id="reject-box" class="muted">—</div>
+      <pre id="detail-out" class="mono"></pre>
     </section>
     <section class="card">
       <h2>阻断队列（只读）</h2>

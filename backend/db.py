@@ -107,6 +107,23 @@ CREATE TABLE IF NOT EXISTS audit_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   table_name TEXT, row_id INTEGER, action TEXT, detail TEXT, actor TEXT, created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS cross_step_reject(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  actor TEXT,
+  created_at TEXT,
+  UNIQUE(ref, stage)
+);
+CREATE TABLE IF NOT EXISTS rheo_link(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  green_id INTEGER NOT NULL,
+  rheo_id INTEGER NOT NULL,
+  batch_no TEXT NOT NULL,
+  created_at TEXT,
+  UNIQUE(rheo_id)
+);
 """
 
 
@@ -116,7 +133,7 @@ def now_iso() -> str:
 
 def connect() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
 

@@ -39,13 +39,22 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['rheo_no', 'batch_no', 'tc90_s', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
+    from services import cure_gate
     with connect() as conn:
+        gate = cure_gate.rheo_gate(conn, str(data["batch_no"]))
+        if not gate["opened"]:
+            cure_gate.deny(conn, str(data["batch_no"]), "rheos", gate, actor)
         cur = conn.execute(
             "INSERT INTO rheometer_point (" + ", ".join(cols) + ") VALUES (" + ph + ")",
             values,
         )
-        conn.commit()
+        green = gate["green"] or {}
+        conn.execute(
+            "INSERT INTO rheo_link(green_id, rheo_id, batch_no, created_at) VALUES (?,?,?,?)",
+            (int(green.get("id") or 0), int(cur.lastrowid), str(data["batch_no"]), now_iso()),
+        )
         item_id = int(cur.lastrowid)
+        conn.commit()
     audit("rheometer_point", item_id, "create", "硫变仪读点写入", actor)
     item = get_item(item_id)
     if not item:
@@ -61,6 +70,12 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if status in {"正式", "已完成", "已封", "已签发"}:
+        from services import cure_gate
+        with connect() as conn:
+            gate = cure_gate.rheo_gate(conn, str(old.get("batch_no") or ""))
+            if not gate["opened"]:
+                cure_gate.deny(conn, str(old.get("batch_no") or ""), "rheos", gate, actor)
     with connect() as conn:
         conn.execute(
             "UPDATE rheometer_point SET status=?, updated_at=? WHERE id=?",

@@ -61,6 +61,24 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if status == "正式":
+        from services import cure_gate
+        with connect() as conn:
+            batch = conn.execute(
+                "SELECT * FROM cure_batch WHERE mold_lot=? AND status IN "
+                "('正式','已完成','已封','已签发') ORDER BY id DESC LIMIT 1",
+                (str(old.get("mold_lot")),),
+            ).fetchone()
+            curve = None
+            if batch is not None:
+                curve = conn.execute(
+                    "SELECT * FROM press_curve WHERE batch_no=? AND status IN "
+                    "('正式','已完成','已封','已签发') ORDER BY id DESC LIMIT 1",
+                    (batch["batch_no"],),
+                ).fetchone()
+            if batch is None or curve is None:
+                gate = {"reason": "缺正式硫化批或已过批温压曲线，草稿胎禁直升正式"}
+                cure_gate.deny(conn, str(old.get("mold_lot")), "greens", gate, actor)
     with connect() as conn:
         conn.execute(
             "UPDATE green_tire SET status=?, updated_at=? WHERE id=?",

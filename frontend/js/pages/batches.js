@@ -7,6 +7,13 @@
     TC.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "note"]);
     const sum = await TC.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const row = (rows.items || []).find(r => ["正式", "已完成", "已封", "已签发"].includes(r.status))
+      || (rows.items || [])[0];
+    if (row) {
+      const ref = row.batch_no || row.mold_lot;
+      const gate = await TC.loadGate(ref);
+      TC.renderGate(document.getElementById("gate-box"), gate);
+    }
   }
   function bind() {
     TC.wireChrome();
@@ -29,6 +36,8 @@
         const out = await TC.get("/api/gate/snapshot?ref=" + encodeURIComponent(ref));
         document.getElementById("cross-out").textContent = JSON.stringify(out, null, 2);
         TC.renderReadiness(document.getElementById("readiness-box"), out.readiness);
+        const gate = await TC.loadGate(ref);
+        TC.renderGate(document.getElementById("gate-box"), gate);
       } catch (ex) { TC.flash(ex, true); }
     };
   }

@@ -39,13 +39,18 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['batch_no', 'mold_lot', 'charge_pcs', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
+    from services import cure_gate
     with connect() as conn:
+        gate = cure_gate.batch_gate(conn, str(data["mold_lot"]), str(data["status"]),
+                                    str(data["batch_no"]))
+        if not gate["opened"]:
+            cure_gate.deny(conn, str(data["mold_lot"]), "batches", gate, actor)
         cur = conn.execute(
             "INSERT INTO cure_batch (" + ", ".join(cols) + ") VALUES (" + ph + ")",
             values,
         )
-        conn.commit()
         item_id = int(cur.lastrowid)
+        conn.commit()
     audit("cure_batch", item_id, "create", "硫化批写入", actor)
     item = get_item(item_id)
     if not item:
@@ -61,6 +66,13 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if status in {"正式", "已完成", "已封", "已签发"}:
+        from services import cure_gate
+        with connect() as conn:
+            gate = cure_gate.batch_gate(conn, str(old.get("mold_lot") or ""), status,
+                                        str(old.get("batch_no") or ""))
+            if not gate["opened"]:
+                cure_gate.deny(conn, str(old.get("mold_lot") or ""), "batches", gate, actor)
     with connect() as conn:
         conn.execute(
             "UPDATE cure_batch SET status=?, updated_at=? WHERE id=?",

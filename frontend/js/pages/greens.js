@@ -7,6 +7,13 @@
     TC.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "note"]);
     const sum = await TC.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const draft = (rows.items || []).find(r => r.status === "草稿" && r.mold_lot === "MOLD-01")
+      || (rows.items || []).find(r => r.status === "草稿")
+      || (rows.items || [])[0];
+    if (draft) {
+      const gate = await TC.loadGate(draft.mold_lot);
+      TC.renderGate(document.getElementById("gate-box"), gate);
+    }
   }
   function bind() {
     TC.wireChrome();
@@ -29,6 +36,13 @@
         const out = await TC.get("/api/gate/snapshot?ref=" + encodeURIComponent(ref));
         document.getElementById("cross-out").textContent = JSON.stringify(out, null, 2);
         TC.renderReadiness(document.getElementById("readiness-box"), out.readiness);
+        const detail = await TC.get("/api/gate/detail?ref=" + encodeURIComponent(ref));
+        const gate = await TC.loadGate(detail.batch ? detail.batch.batch_no : ref);
+        TC.renderGate(document.getElementById("gate-box"), gate);
+        const rej = (detail.rejects || []).map(r => `<li>${r.stage} · ${r.reason}</li>`).join("");
+        document.getElementById("reject-box").innerHTML = rej
+          ? `<ul>${rej}</ul>` : '<span class="muted">无跨步拒因</span>';
+        document.getElementById("detail-out").textContent = JSON.stringify(detail, null, 2);
       } catch (ex) { TC.flash(ex, true); }
     };
   }

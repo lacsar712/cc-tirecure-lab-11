@@ -116,6 +116,18 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.snapshot(req.query.get("ref") or req.query.get("batch_no") or "")) + (None, None, None)
+    if method == "GET" and path == "/api/gate/detail":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.detail(req.query.get("ref") or "")) + (None, None, None)
+    if method == "GET" and path == "/api/gate/dependency":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.dependency(req.query.get("ref") or "")) + (None, None, None)
     if method == "GET" and path == "/api/gate/triage":
         try:
             require_login(req)
